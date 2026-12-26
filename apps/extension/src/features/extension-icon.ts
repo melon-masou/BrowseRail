@@ -27,7 +27,7 @@ export function createExtensionIconMenu(host: { setNativeEditing(editing: boolea
   const ready = Promise.resolve().then(() => extension.contextMenus.removeAll()).then(async () => {
     for (const item of MENU_ITEMS) await new Promise<void>((resolve, reject) => {
       extension.contextMenus.create({
-        ...item, title: t(item.title), contexts: ["action", "page"],
+        ...item, title: t(item.title), contexts: ["all", "action"],
         ...(item.type === "checkbox" ? { checked: false } : {}),
         ...(item.id === EDIT_MENU_ID ? { enabled: false } : {}),
       }, () => {
