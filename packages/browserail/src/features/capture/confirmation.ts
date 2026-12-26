@@ -17,7 +17,9 @@ export async function openTemporaryConfirmation(context: ConfirmationContext): P
 }
 
 export async function openStaticConfirmation(source: ConfirmationSource, bookmark: { name: string; url: string }): Promise<void> {
-  const result = await getRuntimeAdapter().host.openConfirmation(source, { kind: "static", name: bookmark.name, url: bookmark.url });
+  const result = await getRuntimeAdapter().host.openConfirmation(source, {
+    kind: "static", name: bookmark.name, url: bookmark.url,
+  }, { forceFocus: true });
   if (result !== "opened") throw new Error("Bookmark confirmation popup is unavailable");
 }
 

@@ -160,6 +160,6 @@ export interface RuntimeHost {
   onPermissionsChanged(listener: () => void): () => void;
   onTabRemoved(listener: (tabId: number) => void): () => void;
   onTabUpdated(listener: (tabId: number, change: { url?: string; status?: string }, tab: TabInfo) => void): () => void;
-  openConfirmation(source: ConfirmationSource, fields: Record<string, string>): Promise<"opened" | "prompt">;
+  openConfirmation(source: ConfirmationSource, fields: Record<string, string>, options?: { forceFocus?: boolean }): Promise<"opened" | "prompt">;
   runRewrite(source: string, url: string): Promise<RewriteResult>;
 }

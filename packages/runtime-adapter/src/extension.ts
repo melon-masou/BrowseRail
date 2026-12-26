@@ -151,7 +151,7 @@ export function createExtensionRewrite(runtime: RuntimeAdapter, runDirect: (sour
 }
 
 export function createExtensionHost(runtime: RuntimeAdapter, extension: ExtensionServices, runRewrite: RuntimeHost["runRewrite"]): RuntimeHost {
-  async function openConfirmation(source: ConfirmationSource, fields: Record<string, string>): Promise<"opened" | "prompt"> {
+  async function openConfirmation(source: ConfirmationSource, fields: Record<string, string>, options?: { forceFocus?: boolean }): Promise<"opened" | "prompt"> {
     if (!extension.action?.openPopup || !extension.action?.setPopup) return "prompt";
     const query = new URLSearchParams({
       ...fields,
@@ -161,7 +161,9 @@ export function createExtensionHost(runtime: RuntimeAdapter, extension: Extensio
     try {
       try {
         await extension.action.setPopup({ tabId: source.sourceTabId, popup: `${runtime.resourceUrl("temporary-confirm.html")}?${query}` });
-        await extension.action.openPopup({ windowId: source.sourceWindowId });
+        const windowId = source.sourceWindowId;
+        if (options?.forceFocus) await extension.windows.update(windowId, { focused: true });
+        await extension.action.openPopup({ windowId });
         opened = true;
       } finally {
         // Clearing the entry affects future icon clicks, not the open document.
