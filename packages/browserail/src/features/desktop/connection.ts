@@ -8,7 +8,7 @@ import type { DebugLog } from "./debug-log";
 import type { WindowFocus } from "./focus";
 
 const HEARTBEAT_INTERVAL_MS = 20_000;
-const RECONNECT_DELAY_MS = 3_000;
+const RECONNECT_DELAY_MS = 5_000;
 
 export interface DesktopConnectionHost {
   log: DebugLog;
@@ -27,7 +27,6 @@ export function createDesktopConnection(host: DesktopConnectionHost) {
   let socket: WebSocket | undefined;
   let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
-  let reconnectAttempts = 0;
   let generation = 0;
   let enabled = false;
   let desiredInstanceLabel = "";
@@ -118,14 +117,7 @@ export function createDesktopConnection(host: DesktopConnectionHost) {
       return;
     }
 
-    reconnectAttempts += 1;
-    if (reconnectAttempts >= 3) {
-      state.transition("disconnected", "Desktop widget is offline. Click Reconnect when BrowseRail desktop is running.");
-      clearTimeout(reconnectTimer);
-      return;
-    }
-
-    state.transition("reconnecting", `Retry attempt ${reconnectAttempts}/3 in 3s…`);
+    state.transition("reconnecting", `Retrying in ${RECONNECT_DELAY_MS / 1000}s…`);
     reconnectTimer = setTimeout(() => void connect(), RECONNECT_DELAY_MS);
   }
 
@@ -175,7 +167,6 @@ export function createDesktopConnection(host: DesktopConnectionHost) {
     }
 
     if (value.type === "ready") {
-      reconnectAttempts = 0;
       state.transition("connected", `Handshake completed, protocol v${value.protocolVersion}`);
       log.log("Protocol", `Handshake completed, protocol v${value.protocolVersion}`);
       void host.requestSync();
@@ -288,7 +279,6 @@ export function createDesktopConnection(host: DesktopConnectionHost) {
         stop();
       } else if (!connectionMatches || next.force) {
         stop();
-        reconnectAttempts = 0;
         state.transition("disconnected", "Connection parameters changed");
         await connect(current);
       }
