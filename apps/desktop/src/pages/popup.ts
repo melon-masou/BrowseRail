@@ -36,6 +36,8 @@ export async function initializePopupSurface(): Promise<void> {
   };
   const host: PopupHost = {
     get pin() { return pin; },
+    // Hidden WebView2 windows cannot be relied on to deliver animation frames.
+    layoutBeforeShow: true,
     async setPin(next, rootPin) {
       if (!currentPayload) return;
       pin = next;

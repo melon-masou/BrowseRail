@@ -165,9 +165,10 @@ export function mountFolderPopup(root: HTMLElement, initial: PopupState, host: P
     };
     commitCurrent = async () => {
       const layoutRevision = ++hitRegionRevision;
-      if (!await renderLifetime.settle() || layoutRevision !== hitRegionRevision || token !== revision) return;
+      const waitForFrames = !host.layoutBeforeShow;
+      if (!await renderLifetime.settle(waitForFrames) || layoutRevision !== hitRegionRevision || token !== revision) return;
       layoutColumns();
-      if (!await renderLifetime.frame() || layoutRevision !== hitRegionRevision || token !== revision) return;
+      if (waitForFrames && !await renderLifetime.frame()) return;
       await applyLayout(layoutRevision);
     };
     const scheduleHitRegionUpdate = (): void => {

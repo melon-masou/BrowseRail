@@ -1041,7 +1041,7 @@ impl NativeReactor {
                             menu_label(&instance_uid, &window_uid, &menu_uid)
                         };
                         if let Some(window) = self.app.get_webview_window(&label) {
-                            let _ = crate::panel::clear_popup_hit_region(&window);
+                            let _ = crate::panel::hide_popup_content(&window);
                         }
                         let _ = self.app.emit_to(&label, "popup-content-visibility", false);
                         let _ = self

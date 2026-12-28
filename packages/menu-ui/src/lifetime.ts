@@ -31,7 +31,7 @@ export function createLifetime(root: HTMLElement, waitForFonts: () => Promise<un
         frames.set(id, resolve);
       });
     },
-    async settle(): Promise<boolean> {
+    async settle(waitForFrames = true): Promise<boolean> {
       if (!alive) return false;
       let cancel!: () => void;
       const cancelled = new Promise<boolean>(resolve => {
@@ -41,9 +41,8 @@ export function createLifetime(root: HTMLElement, waitForFonts: () => Promise<un
       let fontsReady: boolean;
       try { fontsReady = await Promise.race([waitForFonts().then(() => true), cancelled]); }
       finally { abort.signal.removeEventListener("abort", cancel); }
-      if (!fontsReady) return false;
-      if (!alive || !await this.frame()) return false;
-      return this.frame();
+      if (!alive || !fontsReady) return false;
+      return !waitForFrames || (await this.frame() && await this.frame());
     },
     destroy(): void {
       if (!alive) return;

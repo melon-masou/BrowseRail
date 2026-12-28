@@ -77,6 +77,7 @@ export interface PopupController extends Controller<PopupState> {
 export interface PopupLayout { columns: Rect[] }
 export interface PopupHost extends MenuActions {
   readonly pin: PopupPin;
+  readonly layoutBeforeShow?: boolean;
   setPin(pin: PopupPin, rootPin: PopupPin): Promise<void>;
   waitForFonts?(): Promise<unknown>;
   close(): Promise<void>;

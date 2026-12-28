@@ -203,12 +203,19 @@ pub fn set_window_visible_without_activation(
     visible: bool,
 ) -> Result<(), String> {
     let hwnd = window.hwnd().map_err(|error| error.to_string())?;
+    let is_popup = window.label().starts_with("popup-");
+    // WebView2's input window can still be hit-tested while its Tauri host is hidden.
+    let hide_webview = if is_popup && !visible {
+        window.as_ref().hide().map_err(|error| error.to_string())
+    } else {
+        Ok(())
+    };
     let visibility = if visible {
         SWP_SHOWWINDOW
     } else {
         SWP_HIDEWINDOW
     };
-    unsafe {
+    let result = unsafe {
         SetWindowPos(
             hwnd,
             None,
@@ -219,6 +226,11 @@ pub fn set_window_visible_without_activation(
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | visibility,
         )
         .map_err(|error| error.to_string())
+    };
+    if is_popup && visible {
+        result.and_then(|()| window.as_ref().show().map_err(|error| error.to_string()))
+    } else {
+        result.and(hide_webview)
     }
 }
 
@@ -364,10 +376,12 @@ pub fn set_bar_hit_region(
     }
 }
 
-pub fn clear_popup_hit_region(window: &WebviewWindow) -> Result<(), String> {
+pub fn hide_popup_content(window: &WebviewWindow) -> Result<(), String> {
     let hwnd = window.hwnd().map_err(|error| error.to_string())?;
     let scale = window.scale_factor().map_err(|error| error.to_string())?;
-    apply_popup_hit_region(hwnd, scale, &[])
+    let result = apply_popup_hit_region(hwnd, scale, &[]);
+    let hide = window.as_ref().hide().map_err(|error| error.to_string());
+    result.and(hide)
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -938,6 +952,7 @@ pub fn ensure_popup_window(
     // seeing it already exists, would reuse a window that never got its
     // no-activate style or browser owner.
     let init = (|| -> Result<(), String> {
+        window.as_ref().hide().map_err(|error| error.to_string())?;
         set_window_no_activate(&window)?;
         let parent_hwnd = parent.hwnd().map_err(|error| error.to_string())?;
         set_window_owner(&window, parent_hwnd.0 as isize)?;
